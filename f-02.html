@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>F-02: Anonymous Samba write | Chandan Yadav</title><meta name="description" content="Chandan Yadav, junior penetration tester candidate in Kathmandu. Vulnerability findings, security labs and CTF results."><meta property="og:title" content="Chandan Yadav, cybersecurity portfolio"><meta property="og:description" content="Chandan Yadav, junior penetration tester candidate in Kathmandu. Vulnerability findings, security labs and CTF results."><meta property="og:type" content="website"><meta property="og:image" content="img/photo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&display=swap"><link rel="stylesheet" href="style.css"></head><body><a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a><header><b>Chandan Yadav</b><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav"><a class="" href="index.html#findings">Back to portfolio</a></nav></header><main id="main"><section><p class="m">Controlled lab assessment, 30 December 2026</p><h2>F-02: Anonymous Samba write</h2><h3>1. Executive summary</h3><p>The tmp share accepts connections without a password and allows writing.</p><p>Severity: Medium, CVSS 6.5. Mitigated: guest access disabled and retested.</p><h3>2. Lab environment</h3><p>Controlled lab assessment on my own VMs. Kali Linux (192.168.56.101) attacking Metasploitable 2 (192.168.56.102) on a host-only network.</p><h3>3. Discovery methodology</h3><p>1. nmap --script smb-enum-shares -p 139,445 192.168.56.102</p><p>2. Connect with smbclient -N and upload a harmless test file.</p><h3>4. Technical evidence</h3><h3>smb-enum.txt</h3><pre># Nmap 7.993 scan initiated Wed Dec 30 14:37:26 2026 as: /usr/lib/nmap/nmap --privileged --script smb-os-discovery,smb-enum-shares -p 139,445 -oN evidence/smb-enum.txt 192.168.56.102
+Nmap scan report for 192.168.56.102
+Host is up (0.00069s latency).
+
+PORT    STATE SERVICE
+139/tcp open  netbios-ssn
+445/tcp open  microsoft-ds
+MAC Address: 08:00:27:8B:B0:53 (Oracle VirtualBox virtual NIC)
+
+Host script results:
+| smb-enum-shares: 
+|   account_used: &lt;blank&gt;
+|   \\192.168.56.102\ADMIN$: 
+|     Type: STYPE_IPC
+|     Comment: IPC Service (metasploitable server (Samba 3.0.20-Debian))
+|     Users: 1
+|     Max Users: &lt;unlimited&gt;
+|     Path: C:\tmp
+|     Anonymous access: &lt;none&gt;
+|   \\192.168.56.102\IPC$: 
+|     Type: STYPE_IPC
+|     Comment: IPC Service (metasploitable server (Samba 3.0.20-Debian))
+|     Users: 1
+|     Max Users: &lt;unlimited&gt;
+|     Path: C:\tmp
+|     Anonymous access: READ/WRITE
+|   \\192.168.56.102\opt: 
+|     Type: STYPE_DISKTREE
+|     Comment: 
+|     Users: 1
+|     Max Users: &lt;unlimited&gt;
+|     Path: C:\tmp
+|     Anonymous access: &lt;none&gt;
+|   \\192.168.56.102\print$: 
+|     Type: STYPE_DISKTREE
+|     Comment: Printer Drivers
+|     Users: 1
+|     Max Users: &lt;unlimited&gt;
+|     Path: C:\var\lib\samba\printers
+|     Anonymous access: &lt;none&gt;
+|   \\192.168.56.102\tmp: 
+|     Type: STYPE_DISKTREE
+|     Comment: oh noes!
+|     Users: 1
+|     Max Users: &lt;unlimited&gt;
+|     Path: C:\tmp
+|_    Anonymous access: READ/WRITE
+| smb-os-discovery: 
+|   OS: Unix (Samba 3.0.20-Debian)
+|   Computer name: metasploitable
+|   NetBIOS computer name: 
+|   Domain name: localdomain
+|   FQDN: metasploitable.localdomain
+|_  System time: 2026-12-30T03:52:27-05:00
+
+# Nmap done at Wed Dec 30 14:37:30 2026 -- 1 IP address (1 host up) scanned in 3.32 seconds
+</pre><h3>smb-write-test.txt</h3><pre>Anonymous login successful
+  .                                   D        0  Wed Dec 30 14:37:52 2026
+  ..                                 DR        0  Mon May 21 01:21:12 2012
+  .ICE-unix                          DH        0  Wed Dec 30 14:34:40 2026
+  .X11-unix                          DH        0  Wed Dec 30 14:34:45 2026
+  f02-test.txt                        A       27  Wed Dec 30 14:37:52 2026
+  .X0-lock                           HR       11  Wed Dec 30 14:34:45 2026
+  4544.jsvc_up                        R        0  Wed Dec 30 14:34:49 2026
+
+		7282168 blocks of size 1024. 5437240 blocks available
+  .                                   D        0  Wed Dec 30 14:37:52 2026
+  ..                                 DR        0  Mon May 21 01:21:12 2012
+  .ICE-unix                          DH        0  Wed Dec 30 14:34:40 2026
+  .X11-unix                          DH        0  Wed Dec 30 14:34:45 2026
+  .X0-lock                           HR       11  Wed Dec 30 14:34:45 2026
+  4544.jsvc_up                        R        0  Wed Dec 30 14:34:49 2026
+
+		7282168 blocks of size 1024. 5437244 blocks available
+</pre><h3>5. Vulnerability impact</h3><p>Anyone on the network can list the share and add files, which could be used to stage malicious files or fill the disk.</p><h3>6. Remediation</h3><p>Disable guest access to the share, or remove it, in /etc/samba/smb.conf.</p><h3>7. Retesting</h3><p>Under [tmp] in /etc/samba/smb.conf: set guest ok = no and read only = yes, then restarted Samba.</p><p>Retest: anonymous login still succeeds, but connecting to tmp returns NT_STATUS_ACCESS_DENIED. Retest output</p><p>Status: anonymous access to tmp is mitigated. The old Samba version remains, and CVE-2007-2447 is still untested.</p><h3>smb-retest.txt</h3><pre>Anonymous login successful
+tree connect failed: NT_STATUS_ACCESS_DENIED
+</pre><h3>8. Conclusion</h3><p>Mitigated: guest access disabled and retested. This was tested only in my isolated lab and is not a real-world disclosure.</p><p><a class="" href="https://github.com/chandanswenepal-code/pentest-home-lab/blob/main/findings/F-02-smb-anonymous-write.md" target="_blank" rel="noopener noreferrer">View the report on GitHub</a></p></section></main><footer><p><b>Chandan Yadav</b>, Kathmandu, Nepal</p><p><a class="" href="https://github.com/chandanswenepal-code" target="_blank" rel="noopener noreferrer">GitHub</a><a class="" href="https://www.linkedin.com/in/chandan-yadavswe/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a class="" href="mailto:chandan.swenepal@gmail.com">Email</a></p><p>© <span id="y">2026</span></p></footer><script src="app.js"></script></body></html>

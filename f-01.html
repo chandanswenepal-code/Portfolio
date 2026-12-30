@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>F-01: vsftpd 2.3.4 backdoor | Chandan Yadav</title><meta name="description" content="Chandan Yadav, junior penetration tester candidate in Kathmandu. Vulnerability findings, security labs and CTF results."><meta property="og:title" content="Chandan Yadav, cybersecurity portfolio"><meta property="og:description" content="Chandan Yadav, junior penetration tester candidate in Kathmandu. Vulnerability findings, security labs and CTF results."><meta property="og:type" content="website"><meta property="og:image" content="img/photo.png"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700;800&display=swap"><link rel="stylesheet" href="style.css"></head><body><a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a><header><b>Chandan Yadav</b><button id="menu" aria-expanded="false" aria-controls="nav">Menu</button><nav id="nav"><a class="" href="index.html#findings">Back to portfolio</a></nav></header><main id="main"><section><p class="m">Controlled lab assessment, 30 December 2026</p><h2>F-01: vsftpd 2.3.4 backdoor</h2><h3>1. Executive summary</h3><p>A tampered release of vsftpd 2.3.4 contains a backdoor. A username ending in :) makes the server open a command shell on port 6200.</p><p>Severity: Critical, CVE-2011-2523, CVSS 9.8. Mitigated: FTP disabled and retested. Package still installed.</p><h3>2. Lab environment</h3><p>Controlled lab assessment on my own VMs. Kali Linux (192.168.56.101) attacking Metasploitable 2 (192.168.56.102) on a host-only network.</p><h3>3. Discovery methodology</h3><p>1. Run nmap -sV -p 21 192.168.56.102 and note vsftpd 2.3.4.</p><p>2. Run nmap --script ftp-vsftpd-backdoor -p 21 192.168.56.102.</p><h3>4. Technical evidence</h3><h3>vsftpd-check.txt</h3><pre># Nmap 7.993 scan initiated Wed Dec 30 14:02:19 2026 as: /usr/lib/nmap/nmap --privileged --script ftp-vsftpd-backdoor -p 21 -oN evidence/vsftpd-check.txt 192.168.56.102
+Nmap scan report for 192.168.56.102
+Host is up (0.0011s latency).
+
+PORT   STATE SERVICE
+21/tcp open  ftp
+| ftp-vsftpd-backdoor: 
+|   VULNERABLE:
+|   vsFTPd version 2.3.4 backdoor
+|     State: VULNERABLE (Exploitable)
+|     IDs:  CVE:CVE-2011-2523  BID:48539
+|       vsFTPd version 2.3.4 backdoor, this was reported on 2011-07-04.
+|     Disclosure date: 2011-07-03
+|     Exploit results:
+|       Shell command: id
+|       Results: uid=0(root) gid=0(root)
+|     References:
+|       https://github.com/rapid7/metasploit-framework/blob/master/modules/exploits/unix/ftp/vsftpd_234_backdoor.rb
+|       http://scarybeastsecurity.blogspot.com/2011/07/alert-vsftpd-download-backdoored.html
+|       https://www.securityfocus.com/bid/48539
+|_      https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2011-2523
+MAC Address: 08:00:27:8B:B0:53 (Oracle VirtualBox virtual NIC)
+
+# Nmap done at Wed Dec 30 14:02:23 2026 -- 1 IP address (1 host up) scanned in 3.72 seconds
+</pre><h3>5. Vulnerability impact</h3><p>An unauthenticated attacker on the network can read, change or delete anything on the server.</p><h3>6. Remediation</h3><p>Replace the package with a maintained version from a trusted source.</p><p>Disable FTP if it is not needed; use SFTP instead.</p><p>Restrict access to the service with a firewall.</p><p>Watch for FTP usernames containing :) and connections to port 6200.</p><h3>7. Retesting</h3><p>Set disable = yes in /etc/xinetd.d/vsftpd and rebooted the target.</p><p>Retest: port 21 is closed. Retest output</p><p>Status: mitigated, not patched. Re-enabling FTP would expose the flaw again.</p><h3>vsftpd-retest.txt</h3><pre># Nmap 7.993 scan initiated Wed Dec 30 14:36:11 2026 as: /usr/lib/nmap/nmap --privileged -p 21,6200 -oN evidence/vsftpd-retest.txt 192.168.56.102
+Nmap scan report for 192.168.56.102
+Host is up (0.0024s latency).
+
+PORT     STATE  SERVICE
+21/tcp   closed ftp
+6200/tcp closed lm-x
+MAC Address: 08:00:27:8B:B0:53 (Oracle VirtualBox virtual NIC)
+
+# Nmap done at Wed Dec 30 14:36:14 2026 -- 1 IP address (1 host up) scanned in 2.63 seconds
+</pre><h3>8. Conclusion</h3><p>Mitigated: FTP disabled and retested. Package still installed. This was tested only in my isolated lab and is not a real-world disclosure.</p><p><a class="" href="https://github.com/chandanswenepal-code/pentest-home-lab/blob/main/findings/F-01-vsftpd-backdoor.md" target="_blank" rel="noopener noreferrer">View the report on GitHub</a></p></section></main><footer><p><b>Chandan Yadav</b>, Kathmandu, Nepal</p><p><a class="" href="https://github.com/chandanswenepal-code" target="_blank" rel="noopener noreferrer">GitHub</a><a class="" href="https://www.linkedin.com/in/chandan-yadavswe/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a class="" href="mailto:chandan.swenepal@gmail.com">Email</a></p><p>© <span id="y">2026</span></p></footer><script src="app.js"></script></body></html>
